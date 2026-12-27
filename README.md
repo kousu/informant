@@ -38,6 +38,10 @@ to oldest.
 
 `informant read` - if given a news item, will print that item and mark it as read.
 You can specify a news item as either an index or a string matching the title.
+Title matches are case-insensitive, and words after `read` are joined into one title,
+so `informant read Arch Linux News` works without quotes. If no title matches
+exactly, the closest title is used; if nothing is close enough, informant reports
+an error and exits with a non-zero status.
 If you want to use an index it must only be that shown when running `informant list`
 (without '--unread' or '--reverse'). If no item is given, will begin looping through
 all unread items, printing each one and marking them as read with a prompt to continue.

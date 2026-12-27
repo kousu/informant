@@ -5,7 +5,7 @@ informant - an Arch Linux News reader designed to also be used as a pacman hook
 Usage:
     informant [options] check
     informant [options] list [--reverse --unread]
-    informant [options] read [<item> | --all]
+    informant [options] read [<item>... | --all]
 
 Commands:
     check - Check for unread news items, will exit with a positive return code
@@ -43,6 +43,7 @@ Options:
 """
 
 # builtins
+import difflib
 import sys
 
 # external
@@ -119,18 +120,23 @@ def read_cmd(feed):
             entry.mark_as_read()
     else:
         if argv[ITEM_ARG]:
+            item = ' '.join(argv[ITEM_ARG])
             entry = None
             try:
-                index = int(argv[ITEM_ARG])
+                index = int(item)
                 if 0 <= index < len(feed):
                     entry = feed[index]
             except ValueError:
-                for candidate in feed:
-                    if candidate.title == argv[ITEM_ARG]:
-                        entry = candidate
-                        break
+                by_title = {candidate.title.casefold(): candidate for candidate in feed}
+                name = item.casefold()
+                if name in by_title:
+                    entry = by_title[name]
+                else:
+                    close = difflib.get_close_matches(name, by_title, n=1)
+                    if close:
+                        entry = by_title[close[0]]
             if entry is None:
-                ui.err_print('No news item matches "{}"'.format(argv[ITEM_ARG]))
+                ui.err_print('No news item matches "{}"'.format(item))
                 sys.exit(1)
             ui.pretty_print_item(entry)
             entry.mark_as_read()

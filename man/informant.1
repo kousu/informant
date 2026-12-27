@@ -10,7 +10,7 @@ informant \- An Arch Linux News reader and pacman hook.
 [options] list [--reverse --unread]
 
 .I informant
-[options] read [<item> | --all]
+[options] read [<item>... | --all]
 
 .SH DESCRIPTION
 .I informant
@@ -37,7 +37,7 @@ Print the headlines of only unread items.
 .RE
 
 .TP
-.BR read " " [<item> | --all]
+.BR read " " [<item>... | --all]
 Print the given news item and mark it as read.
 .B <item>
 can be given as an index (printed by the
@@ -46,7 +46,13 @@ command without the
 .B \-\-unread
 or
 .B \-\-reverse
-options) or as a string matching part of the headline of a news item.
+options) or as a string matching the headline of a news item. Title matches are
+case-insensitive, and the words of
+.B <item>
+are joined with spaces, so an unquoted title such as
+.B read Arch Linux News
+works. If no title matches exactly, the closest title is used; if nothing is
+close enough, read prints an error and exits with a non-zero status.
 .B read
 will exit with status code 255 if it does not have permission to write to the
 save file.
