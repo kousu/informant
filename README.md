@@ -36,14 +36,14 @@ news items it will interrupt your pacman transaction.
 is given). There is also a '--reverse' option if you prefer to see them newest
 to oldest.
 
-`informant read` - if given a news item, will print that item and mark it as read.
-You can specify a news item as either an index or a string matching the title.
-If you want to use an index it must only be that shown when running `informant list`
-(without '--unread' or '--reverse'). If no item is given, will begin looping through
-all unread items, printing each one and marking them as read with a prompt to continue.
-Passing the '--all' flag will mark all items as read without printing them.
-
-More options can be found by reading `informant --help` or `man informant`.
+`informant read` - if given a news item, will print that item and mark it as
+read. You can specify a news item as either an index or a string matching the
+title. If you want to use an index, use the number that `informant list` shows
+for the item. If no item is given, will begin looping through the news items,
+printing each one and marking them as read with a prompt to continue. Items are
+read oldest first; '--reverse' reads newest first, and '--unread' only reads the
+unread items. Passing the '--noconfirm' flag reads without prompting. More options can
+be found by reading `informant --help` or `man informant`.
 
 ### About the pacman hook
 

@@ -10,7 +10,7 @@ informant \- An Arch Linux News reader and pacman hook.
 [options] list [--reverse --unread]
 
 .I informant
-[options] read [<item> | --all]
+[options] read (<item> | [--reverse] [--unread] [--noconfirm])
 
 .SH DESCRIPTION
 .I informant
@@ -30,37 +30,38 @@ not they have been read). list also can take two options of its own:
 .RS
 .TP
 .B \-\-reverse
-Print the headlines oldest to newest (instead of newest to oldest).
+Print the headlines newest to oldest (instead of oldest to newest).
 .TP
 .B \-\-unread
 Print the headlines of only unread items.
 .RE
 
 .TP
-.BR read " " [<item> | --all]
+.BR read " " (<item> | [--reverse] [--unread] [--noconfirm])
 Print the given news item and mark it as read.
 .B <item>
 can be given as an index (printed by the
 .B list
-command without the
-.B \-\-unread
-or
-.B \-\-reverse
-options) or as a string matching part of the headline of a news item.
+command, which numbers each item by its position in the feed, the same with any of its options) or as a string matching part of the headline of a news item.
 .B read
 will exit with status code 255 if it does not have permission to write to the
 save file.
 
 When run without
 .BR <item>
-or
-.B \-\-all
-read will run interactively printing all unread news items from oldest to newest
-prompting the user if they want to continue reading.
+read will run interactively printing each news item in the feed, marking it as
+read, and prompting the user if they want to continue reading. Items are read
+from oldest to newest.
 .RS
 .TP
-.B \-\-all
-Mark all the most recent news items as read without printing them.
+.B \-\-reverse
+Read from newest to oldest.
+.TP
+.B \-\-unread
+Only read the unread news items.
+.TP
+.B \-\-noconfirm
+Read without prompting.
 .RE
 
 .SH OPTIONS
@@ -117,7 +118,7 @@ fetching the feed, this option can be used to cleanup the save file.
 By clearing the save file and then marking everything as read you effectively
 remove all the old items from the save file:
 .EX
-    informant --clear-readlist read --all
+    informant --clear-readlist read --noconfirm >/dev/null
 .EE
 
 .TP

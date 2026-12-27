@@ -5,7 +5,7 @@ informant - an Arch Linux News reader designed to also be used as a pacman hook
 Usage:
     informant [options] check
     informant [options] list [--reverse --unread]
-    informant [options] read [<item> | --all]
+    informant [options] read (<item> | [--reverse] [--unread] [--noconfirm])
 
 Commands:
     check - Check for unread news items, will exit with a positive return code
@@ -14,15 +14,17 @@ Commands:
             will print the number of unread titles.
 
     list -  Print the most recent news items, regardless of read status. If
-            '--reverse' is provided items are printed oldest to newest. If
+            '--reverse' is provided items are printed newest to oldest. If
             '--unread' is provided only the unread items are returned.
 
     read  - Read the specified news item, <item> can be either an index or a
             full title. This will also save the item as 'read' so that future
             calls to 'check' will no longer display it. If no <item> is given,
-            will begin looping through all unread items, printing each one and
-            marking them as read with a prompt to continue. Passing the --all
-            flag will mark all items as read without printing.
+            will begin looping through the news items, printing each one and
+            marking it as read, with a prompt to continue. Items are read from
+            oldest to newest; '--reverse' reads them newest to oldest, and
+            '--unread' only reads the unread items. Passing the --noconfirm flag
+            reads without prompting.
 
 Options:
     -c <cfile>, --config=<cfile>    Use <cfile> as the config file
@@ -67,7 +69,7 @@ UNREAD_OPT = '--unread'
 
 # 'read' options and args
 ITEM_ARG = '<item>'
-READALL_OPT = '--all'
+NOCONFIRM_OPT = '--noconfirm'
 
 def check_cmd(feed):
     """ Run the check command. Check if there are any news items that are
@@ -98,51 +100,53 @@ them.'.format(unread))
     sys.exit(unread)
 
 def list_cmd(feed):
-    """ Run the list command. Print out a list of recent news item titles. """
+    """ Run the list command. Print out a list of recent news item titles,
+    numbered by their index in the feed, which is what read <item> takes. """
+    feed_index = {id(entry): index for index, entry in enumerate(feed)}
+    for entry in filter_entries(feed):
+        print(ui.format_list_item(entry, feed_index[id(entry)]))
+
+def filter_entries(feed):
+    """ Collect the entries a command goes through: oldest first, or newest
+    first with --reverse, only the unread ones with --unread, or just the
+    one given by <item> """
     argv = InformantConfig().get_argv()
+    if argv[ITEM_ARG]:
+        try:
+            item = int(argv[ITEM_ARG])
+            entry = feed[item]
+        except ValueError:
+            for entry in feed:
+                if entry.title == item:
+                    break
+            #NOTE: this will read the oldest unread item if no matches are found
+        return [entry]
     if argv.get(REV_OPT):
-        feed_list = reversed(feed)
+        entries = list(feed)
     else:
-        feed_list = feed
-    index = 0
-    for entry in feed_list:
-        if not argv.get(UNREAD_OPT) \
-        or (argv.get(UNREAD_OPT) and not entry.has_been_read()):
-            print(ui.format_list_item(entry, index))
-            index += 1
+        entries = list(reversed(feed))
+    if argv.get(UNREAD_OPT):
+        entries = [entry for entry in entries if not entry.has_been_read()]
+    return entries
 
 def read_cmd(feed):
     """ Run the read command. Print news items and mark them as read. """
     argv = InformantConfig().get_argv()
-    if argv.get(READALL_OPT):
-        for entry in feed:
-            entry.mark_as_read()
-    else:
-        if argv[ITEM_ARG]:
-            try:
-                item = int(argv[ITEM_ARG])
-                entry = feed[item]
-            except ValueError:
-                for entry in feed:
-                    if entry.title == item:
-                        break
-                #NOTE: this will read the oldest unread item if no matches are found
-            ui.pretty_print_item(entry)
-            entry.mark_as_read()
+    entries = filter_entries(feed)
+    for entry in entries:
+        ui.pretty_print_item(entry)
+        entry.mark_as_read()
+        if argv.get(NOCONFIRM_OPT) or argv[ITEM_ARG]:
+            # --noconfirm and <item> = noninteractive mode
+            continue
+
+        # interactive mode
+        if entry is entries[-1]:
+            print('No more items')
         else:
-            unread_entries = list()
-            for entry in feed:
-                if not entry.has_been_read():
-                    unread_entries.insert(0, entry)
-            for entry in unread_entries:
-                ui.pretty_print_item(entry)
-                entry.mark_as_read()
-                if entry is not unread_entries[-1]:
-                    read_next = ui.prompt_yes_no('Read next item?', 'yes')
-                    if read_next in ('n', 'no'):
-                        break
-                else:
-                    print('No more unread items')
+            read_next = ui.prompt_yes_no('Read next item?', 'yes')
+            if read_next in ('n', 'no'):
+                break
     fs.save_datfile()
 
 def main():
